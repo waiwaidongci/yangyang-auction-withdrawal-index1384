@@ -1,0 +1,194 @@
+[
+  {
+    "action": "record_event",
+    "data": {
+      "event_id": "intake-lamp",
+      "lot_id": "opal-lamp",
+      "kind": "offer",
+      "revision": 1,
+      "event_time": "2026-10-03T01:22:00Z",
+      "item": {
+        "title": "Opal pendant lamp",
+        "description": "Alabaster glass with a brass canopy",
+        "category": "lighting",
+        "estimate_cents": 8000
+      }
+    },
+    "expect": {
+      "inserted": true,
+      "seq": 1
+    }
+  },
+  {
+    "action": "advance_index",
+    "data": {},
+    "expect": {
+      "applied_events": 1,
+      "indexed_seq": 1
+    }
+  },
+  {
+    "action": "take_snapshot",
+    "data": {
+      "snapshot_id": "opening"
+    },
+    "expect": {
+      "lot_count": 1,
+      "indexed_seq": 1
+    }
+  },
+  {
+    "action": "publish_snapshot",
+    "data": {
+      "snapshot_id": "opening"
+    },
+    "expect": {
+      "published": true
+    }
+  },
+  {
+    "action": "search_lots",
+    "data": {
+      "query": "opal"
+    },
+    "expect": {
+      "total": 1,
+      "category_counts": {
+        "lighting": 1
+      }
+    }
+  },
+  {
+    "action": "record_event",
+    "data": {
+      "event_id": "withdraw-lamp",
+      "lot_id": "opal-lamp",
+      "kind": "withdraw",
+      "revision": 2,
+      "event_time": "2026-10-03T02:40:00Z",
+      "reason": "consignor document requires review"
+    },
+    "expect": {
+      "inserted": true,
+      "seq": 2
+    }
+  },
+  {
+    "action": "search_lots",
+    "data": {
+      "query": "opal",
+      "snapshot_id": "opening"
+    },
+    "expect": {
+      "total": 0,
+      "category_counts": {}
+    }
+  },
+  {
+    "action": "read_lot",
+    "data": {
+      "lot_id": "opal-lamp"
+    },
+    "expect": {
+      "available": false
+    }
+  },
+  {
+    "action": "advance_index",
+    "data": {},
+    "expect": {
+      "applied_events": 1,
+      "indexed_seq": 2
+    }
+  },
+  {
+    "action": "take_snapshot",
+    "data": {
+      "snapshot_id": "withdrawn"
+    },
+    "expect": {
+      "lot_count": 0
+    }
+  },
+  {
+    "action": "publish_snapshot",
+    "data": {
+      "snapshot_id": "withdrawn",
+      "expected_head": "opening"
+    },
+    "expect": {
+      "published": true,
+      "previous_head": "opening"
+    }
+  },
+  {
+    "action": "record_event",
+    "data": {
+      "event_id": "relist-lamp",
+      "lot_id": "opal-lamp",
+      "kind": "reinstate",
+      "revision": 3,
+      "event_time": "2026-10-04T03:10:00Z",
+      "reason": "consignor cleared the file"
+    },
+    "expect": {
+      "inserted": true,
+      "seq": 3
+    }
+  },
+  {
+    "action": "recover_projection",
+    "data": {
+      "expected_indexed_seq": 2
+    },
+    "expect": {
+      "lot_count": 0
+    }
+  },
+  {
+    "action": "advance_index",
+    "data": {},
+    "expect": {
+      "applied_events": 1,
+      "indexed_seq": 3
+    }
+  },
+  {
+    "action": "take_snapshot",
+    "data": {
+      "snapshot_id": "reopened"
+    },
+    "expect": {
+      "lot_count": 1
+    }
+  },
+  {
+    "action": "publish_snapshot",
+    "data": {
+      "snapshot_id": "reopened",
+      "expected_head": "withdrawn"
+    },
+    "expect": {
+      "published": true
+    }
+  },
+  {
+    "action": "search_lots",
+    "data": {
+      "query": "opal"
+    },
+    "expect": {
+      "total": 1
+    }
+  },
+  {
+    "action": "search_lots",
+    "data": {
+      "query": "opal",
+      "snapshot_id": "opening"
+    },
+    "expect": {
+      "total": 0
+    }
+  }
+]

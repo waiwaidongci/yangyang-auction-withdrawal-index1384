@@ -1,0 +1,26 @@
+@base = http://127.0.0.1:19402
+
+GET {{base}}/health
+
+###
+
+GET {{base}}/v1/actions
+
+###
+
+POST {{base}}/v1/actions/record_event
+Content-Type: application/json
+
+{
+  "event_id": "intake-lamp",
+  "lot_id": "opal-lamp",
+  "kind": "offer",
+  "revision": 1,
+  "event_time": "2026-10-03T01:22:00Z",
+  "item": {
+    "title": "Opal pendant lamp",
+    "description": "Alabaster glass with a brass canopy",
+    "category": "lighting",
+    "estimate_cents": 8000
+  }
+}
