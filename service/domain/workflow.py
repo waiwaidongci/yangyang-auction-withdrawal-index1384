@@ -2,7 +2,7 @@
 from collections.abc import Callable
 from sqlite3 import Connection
 
-from . import ledger, projection, search, snapshots, watchlists
+from . import ledger, projection, rollouts, search, snapshots, watchlists
 
 
 def configure(db: Connection):
@@ -10,6 +10,7 @@ def configure(db: Connection):
     projection.configure(db)
     snapshots.configure(db)
     watchlists.configure(db)
+    rollouts.configure(db)
 
 
 def checked(data, *keys):
@@ -23,7 +24,12 @@ def checked(data, *keys):
 
 def record_event(db, data):
     checked(data, "event_id", "lot_id", "revision", "event_time", "kind", "item", "reason")
-    return ledger.append(db, data)
+    outcome = ledger.append(db, data)
+    # A formal withdrawal is journaled immediately and must both redact both
+    # catalogs at once and re-evaluate every open trial rollout in the same commit.
+    if outcome["inserted"] and data.get("kind") == "withdraw":
+        rollouts.recompute_all(db)
+    return outcome
 
 
 def audit_lot(db, data):
@@ -171,6 +177,52 @@ def compare_watchlist(db, data):
     return watchlists.compare(db, data)
 
 
+def record_pending_withdrawal(db, data):
+    checked(data, "review_id", "lot_id", "reason")
+    return rollouts.record_pending(db, data)
+
+
+def resolve_pending_withdrawal(db, data):
+    checked(data, "review_id", "decision")
+    return rollouts.resolve_pending(db, data)
+
+
+def list_pending_withdrawals(db, data):
+    checked(data)
+    return {"reviews": rollouts.pending_reviews(db)}
+
+
+def start_rollout(db, data):
+    checked(data, "rollout_id", "old_snapshot", "new_snapshot", "searches")
+    return rollouts.start_rollout(db, data)
+
+
+def recompute_rollout(db, data):
+    checked(data, "rollout_id")
+    return rollouts.recompute(db, data)
+
+
+def finalize_rollout(db, data):
+    checked(data, "rollout_id")
+    return rollouts.decide_rollout(db, data)
+
+
+def get_rollout(db, data):
+    checked(data, "rollout_id")
+    return rollouts.get_rollout(db, data.get("rollout_id"))
+
+
+def list_rollouts(db, data):
+    checked(data)
+    return rollouts.list_rollouts(db)
+
+
+def rollout_search_lots(db, data):
+    checked(data, "rollout_id", "query", "operator", "category", "limit",
+            "min_cents", "max_cents", "order")
+    return rollouts.rollout_search(db, data)
+
+
 ACTIONS: dict[str, Callable[[Connection, dict], dict]] = {
     "record_event": record_event,
     "audit_lot": audit_lot,
@@ -198,4 +250,13 @@ ACTIONS: dict[str, Callable[[Connection, dict], dict]] = {
     "budget_watchlist": budget_watchlist,
     "compare_watchlist": compare_watchlist,
     "summarize_watchlist": summarize_watchlist,
+    "record_pending_withdrawal": record_pending_withdrawal,
+    "resolve_pending_withdrawal": resolve_pending_withdrawal,
+    "list_pending_withdrawals": list_pending_withdrawals,
+    "start_rollout": start_rollout,
+    "recompute_rollout": recompute_rollout,
+    "finalize_rollout": finalize_rollout,
+    "get_rollout": get_rollout,
+    "list_rollouts": list_rollouts,
+    "rollout_search_lots": rollout_search_lots,
 }

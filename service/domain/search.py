@@ -36,6 +36,24 @@ def _visible(snapshot, mask, requested):
     }
 
 
+def execute(db, snapshot, data, extra_mask=()):
+    request = _query(data)
+    limit = integer(data.get("limit", 20), "limit", 1, 100)
+    mask = current_mask(db, snapshot) | set(extra_mask)
+    available = _visible(snapshot, mask, request)
+    ids, scores, words = _matches(snapshot["postings"], available, request)
+    facets = Counter(available[key]["category"] for key in ids)
+    if request["category"] is not None:
+        ids = {key for key in ids if available[key]["category"] == request["category"]}
+    if request["order"] == "score":
+        ranked = sorted(ids, key=lambda key: (-scores[key], available[key]["estimate_cents"], key))
+    else:
+        ranked = sorted(ids, key=lambda key: (available[key]["estimate_cents"], -scores[key], key))
+    return {"snapshot_id": snapshot["snapshot_id"], "total": len(ids),
+            "items": [{**available[key], "score": round(scores[key], 8), "matched_terms": words[key]}
+                      for key in ranked[:limit]], "category_counts": dict(sorted(facets.items()))}
+
+
 def _matches(postings, allowed, requested):
     ids = set(allowed)
     scores = Counter()
@@ -51,24 +69,6 @@ def _matches(postings, allowed, requested):
     if requested["operator"] == "any":
         ids.intersection_update(scores)
     return ids, scores, matched
-
-
-def execute(db, snapshot, data):
-    request = _query(data)
-    limit = integer(data.get("limit", 20), "limit", 1, 100)
-    mask = current_mask(db, snapshot)
-    available = _visible(snapshot, mask, request)
-    ids, scores, words = _matches(snapshot["postings"], available, request)
-    facets = Counter(available[key]["category"] for key in ids)
-    if request["category"] is not None:
-        ids = {key for key in ids if available[key]["category"] == request["category"]}
-    if request["order"] == "score":
-        ranked = sorted(ids, key=lambda key: (-scores[key], available[key]["estimate_cents"], key))
-    else:
-        ranked = sorted(ids, key=lambda key: (available[key]["estimate_cents"], -scores[key], key))
-    return {"snapshot_id": snapshot["snapshot_id"], "total": len(ids),
-            "items": [{**available[key], "score": round(scores[key], 8), "matched_terms": words[key]}
-                      for key in ranked[:limit]], "category_counts": dict(sorted(facets.items()))}
 
 
 def vocabulary(db, snapshot, data):
